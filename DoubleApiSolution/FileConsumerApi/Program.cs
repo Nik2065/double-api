@@ -1,3 +1,4 @@
+using FileConsumerApi;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,6 +6,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Добавляем SQLite и DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite("Data Source=./Data/commands.db"));
+
+// Регистрируем очередь и фоновую службу
+//builder.Services.AddSingleton<IDownloadQueue, InMemoryDownloadQueue>();
+builder.Services.AddHostedService<FileDownloaderBackgroundService>();
+builder.Services.AddHttpClient(); // для HttpClientFactory
+
+
 
 var app = builder.Build();
 
@@ -15,53 +23,10 @@ using (var scope = app.Services.CreateScope())
     context.Database.EnsureCreated();
 }
 
-// GET: получение всех команд
-/*app.MapGet("/commands", async (AppDbContext db) =>
-{
-    return await db.Commands.ToListAsync();
-});*/
 
-// GET: получение команды по ID
-/*app.MapGet("/commands/{id}", async (int id, AppDbContext db) =>
-{
-    var command = await db.Commands.FindAsync(id);
-    return command is null ? Results.NotFound() : Results.Ok(command);
-});*/
-
-// POST: добавление новой команды
-/*app.MapPost("/commands", async (Command command, AppDbContext db) =>
-{
-    db.Commands.Add(command);
-    await db.SaveChangesAsync();
-    return Results.Created($"/commands/{command.Id}", command);
-});*/
-
-// PUT: обновление команды
-/*app.MapPut("/commands/{id}", async (int id, Command updatedCommand, AppDbContext db) =>
-{
-    var command = await db.Commands.FindAsync(id);
-    if (command is null) return Results.NotFound();
-
-    command.Name = updatedCommand.Name;
-    command.Description = updatedCommand.Description;
-    await db.SaveChangesAsync();
-
-    return Results.Ok(command);
-});*/
-
-// DELETE: удаление команды
-/*app.MapDelete("/commands/{id}", async (int id, AppDbContext db) =>
-{
-    var command = await db.Commands.FindAsync(id);
-    if (command is null) return Results.NotFound();
-
-    db.Commands.Remove(command);
-    await db.SaveChangesAsync();
-
-    return Results.NoContent();
-});*/
-
-//-=-=-=-=-
+//
+// Методы API
+//
 
 // GET: статус службы
 app.MapGet("/", async (AppDbContext db) =>
@@ -71,7 +36,7 @@ app.MapGet("/", async (AppDbContext db) =>
 
 
 
-// GET: получение всех файлов
+// GET: получение списка и статусов всех файлов
 app.MapGet("/files", async (AppDbContext db) =>
 {
     return await db.ConsumerFiles.ToListAsync();
@@ -80,6 +45,34 @@ app.MapGet("/files", async (AppDbContext db) =>
 
 app.MapGet("/key/{filename}/{command}", async (string filename, string command, AppDbContext db) =>
 {
+    var file = db.ConsumerFiles.Where(x => x.Filename == filename).FirstOrDefault();
+
+
+    //файл + команда
+    //1 файл уже есть 
+    //if(file != null && command == file.LastCommand)
+    //{
+    //    //ничего не делаем
+    //}
+    if (file != null && command != file.LastCommand)
+    {
+        //меняем команду
+        file.LastCommand = command;
+        await db.SaveChangesAsync();
+    }
+    if (file == null)
+    {
+        //добавляем
+        var f = new ConsumerFileDb
+        {
+            Filename = filename,
+            LastCommand = command,
+            State = ""
+        };
+    }
+
+
+    //2 файла нет. добавляем
 
 
     return Results.Ok();

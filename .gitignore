@@ -1,3 +1,7 @@
 /DoubleApiSolution/.vs/
 /DoubleApiSolution/FileConsumerApi/obj/
 /DoubleApiSolution/FileConsumerApi/bin/
+/DoubleApiSolution/ResumableDownloadApi/obj/
+/DoubleApiSolution/ResumableDownloadApi/bin/
+/DoubleApiSolution/ResumableDownloader/obj/
+/DoubleApiSolution/ResumableDownloader/bin/
